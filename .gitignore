@@ -1,0 +1,7 @@
+.vscode/
+arduino_secrets.h
+.arduino/
+build/
+*.elf
+*.bin
+*.hex

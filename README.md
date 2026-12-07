@@ -1,70 +1,43 @@
-# 💡 ESP32 Voice-Controlled Door Lock
+# ESP32 Voice-Controlled Door
 
-An IoT project that allows you to unlock your door using voice commands via Google Assistant. This system integrates cloud services with an ESP32 microcontroller to control a servo motor or solenoid lock remotely.
+A two-panel door prototype for the **Embedded System Design (CE224)** course at the University of Information Technology, VNU-HCM. Each panel has a servo driven by the ESP32. Google Home sends requests through Arduino Cloud to open or close either panel, set an auto-close timer, or adjust how fast the panels move.
 
-> 🎓 Course Project – *Embedded System Design (CE224)*
->
-> 📍 University of Information and Technology – VNU-HCM
+![Two-panel door prototype](Imagine/Physical%20Design/z7293595918712_250c29a15df543586c1e9d0bb8487912.jpg)
 
----
+## How it works
 
-## 🛠️ Frameworks & Technologies
+**Control flow** · Google Assistant or Google Home → Arduino Cloud → ESP32 over Wi-Fi → left and right servos
 
-This project uses the following technologies and hardware ecosystem:
+Arduino Cloud exposes the three controls below as dimmable light variables. The ESP32 reads their switch and brightness fields. Google Home routines can give the controls familiar voice phrases such as “Mở cửa”. [Arduino Cloud integration guide](https://docs.arduino.cc/arduino-cloud/integrations/google-home/)
 
-* **Voice Control:** Google Assistant / Google Home
-* **Development Platform:** Arduino IDE
-* **Microcontroller:** ESP32 (or you can use ESP8266 instead)
-* **Middleware:** IFTTT (If This Then That)
-* **IoT Cloud:** Adafruit IO / Blynk (configurable)
-* **Connectivity:** Wi-Fi
+| Cloud variable | Switch | Brightness |
+| --- | --- | --- |
+| `leftDoor` | Opens or closes the left panel | Minutes before auto-close. Zero leaves the timer off. |
+| `rightDoor` | Opens or closes the right panel | Minutes before auto-close. Zero leaves the timer off. |
+| `speedDoor` | Enables speed adjustment | Values 1–99 set the delay between servo steps. The firmware sends the target angle directly when the switch is off or the value is 0 or 100. |
 
----
+The panels face opposite directions, so their open and closed angles are mirrored. The firmware sends both closed angles at startup and counts down each panel’s timer independently.
 
-## ⚙️ The Architecture
+## Hardware
 
-### 🤷‍♂️How it Works
-Because Google Assistant runs in the cloud, it cannot communicate directly with the ESP32 board on your local network. 
+| Part | Connection |
+| --- | --- |
+| DOIT ESP32 DEVKIT V1 | Wi-Fi and the Arduino Cloud sketch. |
+| Left servo | PWM signal on GPIO 12. |
+| Right servo | PWM signal on GPIO 13. |
+| Servo power supply | Use a supply sized for both servos. Connect its ground to ESP32 ground. |
 
-### 🐞The Flow
-Here is the step-by-step process of how the command travels from your voice to the physical lock:
+## Getting started
 
-**Trigger:** You say, *"Hey Google, Open the Door."*
+1. In Arduino IDE, install the ESP32 board package and select **DOIT ESP32 DEVKIT V1**. Install **ArduinoIoTCloud**, **Arduino_ConnectionHandler**, and **ESP32Servo**.
+2. Add the ESP32 to Arduino Cloud. Create a Thing and add `leftDoor`, `rightDoor`, and `speedDoor` as read/write **Dimmable Light** variables that update on change. [ESP32 setup guide](https://docs.arduino.cc/arduino-cloud/devices/add-esp32-esp8266/)
+3. Open [AutomaticDoor.ino](firmware/AutomaticDoor/AutomaticDoor.ino). Copy [arduino_secrets.example.h](firmware/AutomaticDoor/arduino_secrets.example.h) to `arduino_secrets.h` in the sketch folder. Fill in your Wi-Fi details, Arduino Cloud device ID and secret device key.
+4. Upload the sketch and open the serial monitor at **9600 baud**. Check each panel’s direction and range on the prototype. Link Arduino in Google Home and add routines for your chosen commands.
 
-1.  **Google Assistant:** Captures the voice command and sends a webhook/trigger to **IFTTT**.
-2.  **IFTTT:** Receives the trigger and sends a signal (updates a value) to the **IoT Cloud** (e.g., Adafruit IO Feed).
-3.  **ESP32:** The microcontroller is constantly subscribed to the IoT Cloud feed. When it detects the specific "OPEN" signal:
-4.  **Hardware Action:** The ESP32 sends a PWM signal to the **Servo Motor** (to rotate) or a HIGH signal to the **Solenoid Lock** (to pull back), effectively unlocking the door.
+## Repository structure
 
----
-
-## 🔌 Hardware Requirements
-
-| Component | Description |
-| :--- | :--- |
-| **ESP32** | The main controller handling Wi-Fi and logic. |
-| **Servo Motor** | (SG92 or SG92R) Used to physically turn the latch. |
-| **5V Relay** | (If using a Solenoid) To switch the high current for the lock. |
-| **Power Supply** | 5V USB or External Battery for the ESP32/Motor. |
-| **Jumper Wires** | For connections. |
-| **Custom Lever Arm** | To create a folding mechanism. |
-
----
-
-
-### 2. IFTTT Configuration
-1.  Create a new Applet.
-2.  **IF:** Select **Google Assistant** -> "Say a simple phrase" (e.g., "Open the door").
-3.  **THEN:** Select **Adafruit IO** -> "Send data to Feed" -> Send value `1` or `ON`.
-
-### 3. Firmware (Arduino IDE)
-1.  Install the required libraries (e.g., `Adafruit_MQTT`, `WiFi`).
-2.  Update the code with your Wi-Fi credentials and API Keys.
-3.  Upload the code to the ESP32.
-
----
-
-
-## 🤝 Contributing
-
-3 Partners from UIT
+| Path | Contents |
+| --- | --- |
+| [firmware/AutomaticDoor](firmware/AutomaticDoor) | ESP32 sketch, Cloud property definitions and a local configuration template. |
+| [Imagine](Imagine) | Photos of the prototype and screenshots from the Google Home and Arduino Cloud setup. |
+| [Driver](Driver) | CP210x USB-to-serial drivers from the original course setup. |
